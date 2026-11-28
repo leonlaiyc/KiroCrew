@@ -330,6 +330,59 @@ def _mirror_task_label(event: Any) -> str:
     return derived.title or event.title or ""
 
 
+def _mirror_step_title(text: str) -> str:
+    """*text* as a Slack mirror step shows it: redacted and cut to Slack's step width.
+
+    The thread's step title is a channel post, so it never stands down with the
+    turn's CHAT seam.
+    """
+    with redaction_seams.output_seam(redaction_seams.CHANNELS):
+        text, _ = redact_exfiltration_urls(text)
+        text, _ = redact_credentials(text)
+    return text[:75]
+
+
+async def _refine_mirror_step(turn: _ChatTurn, event: Any) -> None:
+    """Rename the open Slack mirror step with the title its ``tool_call_update`` sends.
+
+    claude announces a call with a generic title (``Terminal``, ``Read File``) and
+    sends the real one in a later update; the dashboard row takes it, and so does
+    the mirrored step, in place under the same task id, as the channel's own step
+    cards do (``SlackRenderer.on_tool_title``). Only on a backend whose
+    capabilities say ``refines_tool_call_titles``, only for the call the open
+    step shows, and not when its call's purpose titles it. A closed step keeps
+    its title. Fenced like the step's own append, so a withheld thread gets
+    nothing new.
+    """
+    state = turn.state
+    chan, stream_ts, task_id = turn._mirror_chan, turn._mirror_stream_ts, turn._mirror_active_task
+    if (
+        not task_id
+        or not stream_ts
+        or not chan
+        or not state.slack_client
+        or turn._mirror_active_task_purposed
+        or event.tool_call_id != turn._mirror_active_tool_call_id
+        or not capabilities_of(turn.client).refines_tool_call_titles
+    ):
+        return
+    title = _mirror_step_title(_mirror_task_label(event))
+    if not title or title == turn._mirror_active_task_title:
+        return
+    if cross_surface_withheld(state, turn.slot) or slack_publication_withheld(
+        state, turn.slot, chan, turn._mirror_thread
+    ):
+        return
+    _mirror_active_task_title = title
+    turn._mirror_active_task_title = _mirror_active_task_title
+    try:
+        await state.slack_client.append_task(
+            chan, stream_ts, task_id, _mirror_active_task_title, "in_progress"
+        )
+    except Exception:
+        logger.debug("Mirror tool task rename failed", exc_info=True)
+
+
 async def _on_tool_call(turn: _ChatTurn, event) -> None:
     """A tool call the stream announces: count it, row it and open its card."""
     _activity_after_terminal = turn._activity_after_terminal
@@ -693,15 +746,11 @@ async def _on_tool_call(turn: _ChatTurn, event) -> None:
                 turn._mirror_task_counter = _mirror_task_counter
                 _mirror_active_task = f"tool_{_mirror_task_counter}"
                 turn._mirror_active_task = _mirror_active_task
-                _task_title = event.tool_purpose or _mirror_task_label(event)
-                # The thread's task title is a channel post: it never stands down
-                # with the turn's CHAT seam.
-                with redaction_seams.output_seam(redaction_seams.CHANNELS):
-                    _task_title, _ = redact_exfiltration_urls(_task_title)
-                    _task_title, _ = redact_credentials(_task_title)
-                _task_title = _task_title[:75]
+                _task_title = _mirror_step_title(event.tool_purpose or _mirror_task_label(event))
                 _mirror_active_task_title = _task_title
                 turn._mirror_active_task_title = _mirror_active_task_title
+                turn._mirror_active_tool_call_id = event.tool_call_id or ""
+                turn._mirror_active_task_purposed = bool(event.tool_purpose)
                 await state.slack_client.append_task(
                     _mirror_chan,
                     _mirror_stream_ts,
@@ -954,3 +1003,4 @@ async def _on_tool_call_update(turn: _ChatTurn, event) -> None:
             event.tool_call_id,
             exc_info=True,
         )
+    await _refine_mirror_step(turn, event)

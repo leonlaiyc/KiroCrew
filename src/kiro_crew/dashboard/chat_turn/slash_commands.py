@@ -964,6 +964,8 @@ async def _turn_slash_gate(turn: _ChatTurn) -> _Flow | None:
     turn._mirror_active_task = _mirror_active_task
     _mirror_active_task_title = ""
     turn._mirror_active_task_title = _mirror_active_task_title
+    turn._mirror_active_tool_call_id = ""
+    turn._mirror_active_task_purposed = False
     _mirror_thread: str | None = ""
     turn._mirror_thread = _mirror_thread
     # Where mirrored posts go: `_mirror_thread`, or None (top-level) for a Slack

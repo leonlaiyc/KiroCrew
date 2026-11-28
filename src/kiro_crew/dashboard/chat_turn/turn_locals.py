@@ -205,6 +205,9 @@ class _ChatTurn:
     _message_without_merge_cards: "str"
     _mirror_active_task: "str"
     _mirror_active_task_title: "str"
+    # The tool call the open mirror step shows, and whether its purpose titles it.
+    _mirror_active_tool_call_id: "str"
+    _mirror_active_task_purposed: "bool"
     _mirror_chan: "str | None"
     _mirror_post_ts: "str | None"
     _mirror_stream_ts: "str"
