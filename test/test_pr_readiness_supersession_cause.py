@@ -12,6 +12,7 @@ every publish.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -71,3 +72,39 @@ def test_only_an_unreadable_supersession_reading_is_stamped_a_read_failure() -> 
     assert "pending+=(" in no_lanes
     assert "read_failure=true" not in no_lanes
     assert "read_failure=true" in unreadable
+
+
+def _gate_cli(capsys, monkeypatch, comments: "list[dict] | None") -> dict:
+    """Run ``--supersession-gate`` -- what readiness runs -- over ``comments``."""
+    from skill_script_helpers import load_skill_script
+    from test_prepare_pr_supersession import HEAD, STATUS
+
+    status = load_skill_script("supersession_gate_cause_status", STATUS)
+
+    def runner(args, timeout=None):
+        if comments is not None and args[:2] == ["gh", "api"] and "/comments?" in args[2]:
+            return 0, json.dumps(comments), ""
+        return 1, "", "no network"
+
+    monkeypatch.setattr(status, "bounded_run", runner)
+    argv = ["pr_status.py", "--supersession-gate", "--repo", "o/r", "--pr", "1"]
+    assert status.main(argv + ["--head", HEAD]) == 0
+    return json.loads(capsys.readouterr().out.strip())
+
+
+def test_the_gate_cli_reports_no_lanes_for_a_head_no_lane_posted_on(capsys, monkeypatch) -> None:
+    """The step above reads ``.cause`` from this JSON; without it, it is always empty.
+
+    The evaluator classifies the empty population, but the CLI wrapper builds its
+    own result. If it does not carry ``cause`` across, every no-lanes head still
+    reaches the verdict as a read failure, with every step-level test green.
+    """
+    payload = _gate_cli(capsys, monkeypatch, [])
+    assert payload["ok"] is False, payload
+    assert payload["cause"] == "no-lanes", payload
+
+
+def test_the_gate_cli_reports_unreadable_when_comments_cannot_be_read(capsys, monkeypatch) -> None:
+    payload = _gate_cli(capsys, monkeypatch, None)
+    assert payload["ok"] is False, payload
+    assert payload["cause"] == "unreadable", payload

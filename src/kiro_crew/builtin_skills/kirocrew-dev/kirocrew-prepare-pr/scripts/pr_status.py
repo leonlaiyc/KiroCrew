@@ -1106,7 +1106,7 @@ def supersession_gate(argv, environ):
     (--marker-bindings / --marker-authors and their env forms apply as usual.)
 
     Prints ``{"ok", "blocking_dropped", "superseded", "lanes_seen", "lanes",
-    "error"}``. ``superseded`` is the total count of replaced same-head samples,
+    "error", "cause"}``. ``superseded`` is the total count of replaced same-head samples,
     ``lanes_seen`` is how many lanes were examined, and ``blocking_dropped``
     names the lanes where a replaced sample BLOCKED this head and the presented
     body does not -- the only direction that can turn a judged block into a clean
@@ -1119,7 +1119,9 @@ def supersession_gate(argv, environ):
     was superseded". It covers an unreadable history, a head where NO lane was
     examined, and the reads not finishing inside the gate's own time budget --
     because a clean answer over an empty population, and no answer at all, are
-    both calm reported from having observed nothing. Every call is bounded and the
+    both calm reported from having observed nothing. ``cause`` says which:
+    ``no-lanes`` for the empty population, ``unreadable`` for a read that
+    failed, empty when ``ok`` is True or the gate itself failed. Every call is bounded and the
     whole gate is bounded, so it always prints. Exit status is 0 for both
     outcomes, so a non-zero exit means this script itself failed to run.
     """
@@ -1133,6 +1135,9 @@ def supersession_gate(argv, environ):
         "lanes_seen": 0,
         "lanes": [],
         "error": "",
+        # Which unknown an ok=false is: PR Readiness stamps only "unreadable" as
+        # a read failure, so an empty cause is read as one.
+        "cause": "",
     }
     try:
         if not repo or not number or not head_sha:
@@ -1144,12 +1149,14 @@ def supersession_gate(argv, environ):
             comments = fetch_bot_comments(repo, number, authors, bounded_run)
             if comments is None:
                 result["error"] = "bot comments could not be read"
+                result["cause"] = "unreadable"
             else:
                 found = superseded_verdicts(
                     comments, head_sha, bindings, bounded_run, authors, deadline
                 )
                 result["ok"] = bool(found["ok"])
                 result["error"] = found["error"]
+                result["cause"] = found["cause"]
                 result["blocking_dropped"] = found["blocking_dropped"]
                 result["lanes"] = found["lanes"]
                 result["lanes_seen"] = found["lanes_seen"]
