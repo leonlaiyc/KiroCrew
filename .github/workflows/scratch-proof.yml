@@ -1,0 +1,37 @@
+name: scratch-proof-readiness-no-lanes
+on: push
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pin candidate
+        run: |
+          git checkout --detach 910e9f15d25fd8c71cc5b81111fc43dae9115d9d
+          test "$(git rev-parse HEAD)" = "910e9f15d25fd8c71cc5b81111fc43dae9115d9d"
+          test "$(git merge-base HEAD 783a6335ec1c65a2e7ab4e4877f19a642d4a910f)" = "783a6335ec1c65a2e7ab4e4877f19a642d4a910f"
+          which jq bash
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q -e ".[dev]" pytest-xdist pyyaml || pip install -q -e . pytest pytest-xdist pytest-timeout pyyaml
+      - name: Base (expect the new tests red)
+        run: |
+          set +e -uo pipefail
+          git checkout -q 783a6335ec1c65a2e7ab4e4877f19a642d4a910f -- .github/workflows/pr-readiness.yml
+          python -m pytest -n0 -p no:cacheprovider -q test/test_pr_readiness_supersession_cause.py test/test_pr_readiness_fork_base.py -rf 2>&1 | tee base.log
+          rc=${PIPESTATUS[0]}; set -e
+          git checkout -q 910e9f15d25fd8c71cc5b81111fc43dae9115d9d -- .github/workflows/pr-readiness.yml
+          test "$rc" -ne 0
+          grep -c "FAILED" base.log
+      - name: Head (expect green)
+        run: |
+          python -m pytest -n auto --dist loadgroup -p no:cacheprovider -q -rs test/test_pr_readiness_supersession_cause.py test/test_prepare_pr_supersession.py test/test_pr_readiness_fork_base.py test/test_pr_readiness_sweep.py test/test_pr_readiness_evaluate.py 2>&1 | tail -15
+      - name: Semgrep
+        run: uv --version || pip install -q uv; uv tool run --from "semgrep==1.78.0" semgrep scan --config semgrep/ --baseline-commit 783a6335ec1c65a2e7ab4e4877f19a642d4a910f --error
