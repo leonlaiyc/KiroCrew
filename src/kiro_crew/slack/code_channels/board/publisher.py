@@ -24,7 +24,9 @@ reports costs one ``chat.update``.
   it changes and the thread has a newer reply under it, it is posted again at
   the bottom, the new ts stored, and the old message deleted (one Slack will not
   delete is edited to a one-line pointer, and that thread's board is edited in
-  place from then on). A stamp-only refresh never moves it.
+  place from then on). A working or waiting board's once-a-minute stamp refresh
+  moves a buried board the same way, so replies that change no row do not leave
+  it buried; a board with no working or waiting row is never moved.
 * **Waiting on you.** A worker that newly waits on a person (a report with
   ``reason`` ``needs_human`` / ``approval``, or a tool approval pending on its
   session) gets ONE threaded reply under the board that mentions the owner. Sent
@@ -208,10 +210,11 @@ async def publish(
         changed = stale = False
         done = "deferred"
     moved_from = ""
-    if thread and ts and changed and room not in _move_refused:
+    if thread and ts and (changed or stale) and room not in _move_refused:
         # A thread's board is not pinned, so replies bury it: a board that has
         # newer replies under it is posted again at the bottom, the old one deleted.
-        # Only a change moves it; a stamp-only refresh edits in place.
+        # A live board's stale-stamp refresh moves it too, since a worker can run
+        # long without its row changing; a board with no live row is left alone.
         if await _buried(slack, channel, anchor, ts):
             moved_from, ts = ts, ""
     if changed or stale:
@@ -697,7 +700,9 @@ async def _buried(slack: Any, channel: str, anchor: str, board_ts: str) -> bool:
     """Whether the thread has a reply newer than the board (a failed read: no).
 
     One ``conversations.replies`` read, bounded to after the board, made only when
-    the board is about to change (at most once per :data:`MIN_EDIT_GAP_SECS`).
+    the board is about to be edited (a change, or a live board's stale stamp): at
+    most once per :data:`MIN_EDIT_GAP_SECS`, and about once per :data:`STALE_SECS`
+    while nothing changes.
     """
     from kiro_crew.slack.code_channels.comments import _ts_key
 

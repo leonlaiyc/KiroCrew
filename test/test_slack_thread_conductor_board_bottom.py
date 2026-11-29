@@ -261,3 +261,82 @@ def test_ts_order_is_exact_past_a_floats_digits():
     assert comments._ts_key("1700000000.000101") > comments._ts_key("1700000000.000100")
     assert comments._ts_key("1700000000.1") == comments._ts_key("1700000000.100000")
     assert comments._ts_key("") == (0, 0) and comments._ts_key("x.y") == (0, 0)
+
+
+def _fixed_clock(monkeypatch) -> list[float]:
+    now = [5000.0]
+    monkeypatch.setattr(publisher, "_clock", lambda: now[0])
+    monkeypatch.setattr(publisher, "_page_time", lambda: now[0])
+    return now
+
+
+def test_a_working_boards_stale_refresh_moves_it_under_replies_that_change_no_row(
+    world, slack, monkeypatch
+):
+    now = _fixed_clock(monkeypatch)
+    world.worker("it_00000001")
+    world.refresh()
+    slack.reply()
+    slack.reply()
+    now[0] += publisher.STALE_SECS
+    world.refresh()
+
+    assert len(slack.of("post_blocks")) == 2
+    assert slack.of("delete_message") == [("delete_message", CHANNEL, B1)]
+    assert slack.of("update_message") == []
+    assert slack.replies[-1] == _board_ts()  # the one board, after both replies
+
+
+def test_a_stale_refresh_before_a_minute_moves_nothing(world, slack, monkeypatch):
+    now = _fixed_clock(monkeypatch)
+    world.worker("it_00000001")
+    world.refresh()
+    slack.reply()
+    now[0] += publisher.STALE_SECS - 1.0
+    world.refresh()
+
+    assert len(slack.of("post_blocks")) == 1
+    assert slack.of("fetch_thread_replies") == [] and slack.of("delete_message") == []
+
+
+def test_a_stale_refresh_with_nothing_under_the_board_edits_it_in_place(world, slack, monkeypatch):
+    now = _fixed_clock(monkeypatch)
+    world.worker("it_00000001")
+    world.refresh()
+    now[0] += publisher.STALE_SECS
+    world.refresh()
+
+    assert len(slack.of("post_blocks")) == 1
+    assert [c[2] for c in slack.of("update_message")] == [B1]
+    assert slack.of("delete_message") == []
+
+
+def test_a_board_with_no_working_row_is_not_moved_by_time(world, slack, monkeypatch):
+    now = _fixed_clock(monkeypatch)
+    world.worker("it_00000001")
+    world.refresh()
+    world.live["chat-it_00000001"] = "idle"
+    world.items[0].status = "done"
+    now[0] += publisher.MIN_EDIT_GAP_SECS
+    world.refresh()  # the change, edited in place: nothing under it yet
+    slack.reply()
+    now[0] += 10 * publisher.STALE_SECS
+    world.refresh()
+
+    assert len(slack.of("post_blocks")) == 1
+    assert slack.of("delete_message") == []
+    assert [c[2] for c in slack.of("update_message")] == [B1]
+
+
+def test_a_stale_refresh_of_a_move_refused_thread_edits_in_place(world, slack, monkeypatch):
+    now = _fixed_clock(monkeypatch)
+    world.worker("it_00000001")
+    world.refresh()
+    publisher._move_refused.add(ROOM)
+    slack.reply()
+    now[0] += publisher.STALE_SECS
+    world.refresh()
+
+    assert len(slack.of("post_blocks")) == 1
+    assert slack.of("fetch_thread_replies") == []
+    assert [c[2] for c in slack.of("update_message")] == [B1]
