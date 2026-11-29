@@ -1164,6 +1164,9 @@ def supersession_gate(argv, environ):
     except Exception as exc:  # noqa: BLE001 - any failure is "unknown", never red
         result["ok"] = False
         result["error"] = "{}: {}".format(type(exc).__name__, exc)
+        # A cause copied before the failure would describe a reading this gate
+        # never finished; empty is the value readiness stamps as a read failure.
+        result["cause"] = ""
     print(json.dumps(result, sort_keys=True))
     return 0
 

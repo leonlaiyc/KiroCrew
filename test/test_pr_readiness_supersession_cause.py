@@ -108,3 +108,34 @@ def test_the_gate_cli_reports_unreadable_when_comments_cannot_be_read(capsys, mo
     payload = _gate_cli(capsys, monkeypatch, None)
     assert payload["ok"] is False, payload
     assert payload["cause"] == "unreadable", payload
+
+
+def test_a_gate_that_fails_after_classifying_reports_no_cause(capsys, monkeypatch) -> None:
+    """A failure after ``cause`` was copied must not leave a no-lanes reading behind.
+
+    ``no-lanes`` is re-fired on evidence rather than on age, so a gate that crashed
+    mid-way and still said ``no-lanes`` would never be recomputed by the sweep.
+    """
+    from skill_script_helpers import load_skill_script
+    from test_prepare_pr_supersession import HEAD, STATUS
+
+    status = load_skill_script("supersession_gate_cause_crash_status", STATUS)
+    monkeypatch.setattr(status, "fetch_bot_comments", lambda *a, **k: [])
+    monkeypatch.setattr(
+        status,
+        "superseded_verdicts",
+        lambda *a, **k: {
+            "ok": False,
+            "error": "",
+            "cause": "no-lanes",
+            "blocking_dropped": [],
+            "lanes": [{}],  # malformed: summing its supersessions raises
+            "lanes_seen": 0,
+        },
+    )
+    argv = ["pr_status.py", "--supersession-gate", "--repo", "o/r", "--pr", "1", "--head", HEAD]
+    assert status.main(argv) == 0
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert payload["ok"] is False, payload
+    assert payload["error"].startswith("KeyError"), payload
+    assert payload["cause"] == "", payload
