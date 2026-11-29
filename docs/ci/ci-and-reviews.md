@@ -5515,7 +5515,13 @@ status plus one `readiness:` label**.
   re-sample that did not drop a block is reported for information and does NOT
   gate. A reading the gate could not establish is `pending`, never red, for the
   same reason the disposition gate's is — an unreadable comment history is not
-  "no verdict was superseded" — and the step is skipped when the PR author
+  "no verdict was superseded". Only an unreadable reading is stamped
+  `[read-failed]`: a head no lane has posted on yet (the gate's
+  `cause: no-lanes`) re-derives the same empty reading on every recompute, so it
+  is an ordinary lane-pending that the sweep re-fires when a lane's check
+  completes, not every interval on age — a fork PR waiting on *Approve and run*
+  re-fired that way filled its head's 1,000-status cap, after which no readiness
+  run could publish to it. The step is skipped when the PR author
   (`steps.context.outputs.author`) is `dependabot[bot]`, because on such a pull request no
   lane ever publishes and `pending` would strand the status for the life of the
   head with nothing able to clear it. The local `pr_status.py` fails closed on a

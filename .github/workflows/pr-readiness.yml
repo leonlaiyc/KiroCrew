@@ -1086,6 +1086,7 @@ jobs:
 
           ok=false
           dropped=""
+          cause=""
           if [ ! -f "$GATE" ]; then
             echo "pr-readiness: supersession evaluator not found at $GATE" >&2
           elif out="$(python3 "$GATE" --supersession-gate \
@@ -1095,6 +1096,14 @@ jobs:
               ok=true
               dropped="$(jq -r '.blocking_dropped[]' <<<"$out" 2>/dev/null || true)"
             else
+              # Which of the gate's two unknowns this is. Only `no-lanes`
+              # changes anything downstream; an unreadable cause stays empty
+              # and is read as the read failure it may be.
+              # Only the known values cross into GITHUB_OUTPUT.
+              case "$(jq -r '.cause // ""' <<<"$out" 2>/dev/null || true)" in
+                no-lanes) cause=no-lanes ;;
+                unreadable) cause=unreadable ;;
+              esac
               echo "pr-readiness: supersession gate could not evaluate: $(jq -r '.error' <<<"$out" 2>/dev/null)" >&2
             fi
           else
@@ -1107,6 +1116,7 @@ jobs:
           delim="EOF_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
           {
             echo "ok=$ok"
+            echo "cause=$cause"
             echo "dropped<<$delim"
             printf '%s\n' "$dropped"
             echo "$delim"
@@ -1150,11 +1160,12 @@ jobs:
           ADVISORY_UNPUBLISHED: ${{ steps.dispositions.outputs.unpublished }}
           # From the supersession step above, on the same terms: empty means the
           # step did not run, which contributes nothing. Only the dropped-block
-          # list gates; test_prepare_pr_supersession.py pins these two names to
+          # list gates; test_prepare_pr_supersession.py pins these names to
           # this step's outputs so a rename cannot silently empty the env and
           # leave both `case` arms falling through with every test green.
           SUPERSESSION_OK: ${{ steps.supersessions.outputs.ok }}
           SUPERSESSION_DROPPED: ${{ steps.supersessions.outputs.dropped }}
+          SUPERSESSION_CAUSE: ${{ steps.supersessions.outputs.cause }}
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/gh-retry.sh"
@@ -2100,7 +2111,14 @@ jobs:
           # revision. `ok=false` means the question could not be ANSWERED, which
           # is UNKNOWN and therefore `pending`, never a red: that covers both an
           # unreadable edit history and a head where no lane was examined at all.
-          # It is a READ failure, so it is stamped like the disposition one.
+          # Only the first is a READ failure, stamped like the disposition one.
+          # A head no lane has posted on (`no-lanes`) re-derives the same empty
+          # reading on every recompute, so a `[read-failed]` stamp there makes
+          # the sweep re-fire it every interval for the life of the head: a fork
+          # PR whose workflows wait for approval fills its 1,000-status cap that
+          # way (about 40 a day, so under four weeks), and every readiness run on
+          # it then fails to publish at all. Left unstamped, it is a lane-pending, which the
+          # sweep re-fires on the evidence a lane's completed check leaves.
           case "${SUPERSESSION_OK:-}" in
             true)
               while IFS= read -r lane; do
@@ -2124,8 +2142,12 @@ jobs:
               done <<<"${SUPERSESSION_DROPPED:-}"
               ;;
             false)
-              pending+=("superseded verdicts could not be evaluated")
-              read_failure=true
+              if [ "${SUPERSESSION_CAUSE:-}" = "no-lanes" ]; then
+                pending+=("superseded verdicts wait for a review lane to post on this head")
+              else
+                pending+=("superseded verdicts could not be evaluated")
+                read_failure=true
+              fi
               ;;
           esac
 

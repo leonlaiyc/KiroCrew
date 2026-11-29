@@ -132,6 +132,29 @@ class TestOtherShapesAreUnchanged:
         assert outputs["description"].startswith("[read-failed]")
         assert HOLD not in outputs["description"]
 
+    def test_a_head_no_lane_has_posted_on_is_a_lane_pending_not_a_read_failure(
+        self, runner: Runner
+    ):
+        # A fork PR whose workflows wait for approval: no lane has posted, so
+        # every recompute re-derives the same empty reading. Stamped as a read
+        # failure, the sweep re-fires it every interval until the head's
+        # 1,000-status cap refuses every publish.
+        runner.env["SUPERSESSION_OK"] = "false"
+        runner.env["SUPERSESSION_CAUSE"] = "no-lanes"
+        proc, outputs = runner.evaluate(fork=True, disposition_ok="true")
+        assert proc.returncode == 0, proc.stderr
+        assert outputs["status_state"] == "pending"
+        assert "[read-failed]" not in outputs["description"]
+        assert "superseded verdicts wait for a review lane" in proc.stdout + proc.stderr
+
+    def test_an_unreadable_supersession_reading_stays_a_read_failure(self, runner: Runner):
+        runner.env["SUPERSESSION_OK"] = "false"
+        runner.env["SUPERSESSION_CAUSE"] = "unreadable"
+        proc, outputs = runner.evaluate(fork=True, disposition_ok="true")
+        assert proc.returncode == 0, proc.stderr
+        assert outputs["status_state"] == "pending"
+        assert outputs["description"].startswith("[read-failed]")
+
     def test_a_same_repo_pr_into_a_release_branch_is_not_held(self, runner: Runner):
         runner.env["BASE_REF"] = "release/0.8.0"
         runner.env["SUPERSESSION_OK"] = "true"
