@@ -410,6 +410,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _ssh_family_verbs,
         _ssh_floor_source_text,
         _ssh_floor_unmasked_text,
+        _ssh_floor_written_source_text,
         _ssh_reading_depth,
         _ssh_to_self_union,
         _ssh_verb_basename,

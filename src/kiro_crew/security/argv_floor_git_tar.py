@@ -111,6 +111,7 @@ from .argv_floor_ssh import (
     _open_frame_could_run_git_tar,
     _ssh_floor_source_text,
     _ssh_floor_unmasked_text,
+    _ssh_floor_written_source_text,
     _unmask_separators,
 )
 from .argv_floor_tar import (
@@ -1395,7 +1396,10 @@ def _git_tar_read(text_lower: str, *, typed: bool = False) -> bool:
         cased_walk = payload_frames
     elif typed and raw is not None:
         try:
-            cased_walk = _shell_payload_walk(_ssh_floor_source_text(raw))
+            # The written line resolves the same-line references the lowered one
+            # did, so an upper-case name cannot make the two walks disagree alone.
+            written = _ssh_floor_written_source_text(raw, exact=_EXACT_VARS.get())
+            cased_walk = _shell_payload_walk(written or _ssh_floor_source_text(raw))
         except Exception:
             pass  # the lowered reading only
     cased_frames = [s for s, _ in cased_walk]
@@ -1432,9 +1436,8 @@ def _git_tar_read(text_lower: str, *, typed: bool = False) -> bool:
     if typed and raw is not None and raw != raw.lower() and len(cased_frames) != len(reads):
         replay_left = _GIT_TAR_REPLAY_WORK_CAP
         # The top frame pairs by index when its words agree once lowered: its
-        # source text can differ only through the pre-walk's lowercase-only
-        # rewrites (``VERSION=1; echo $VERSION`` keeps ``$VERSION`` written but
-        # reads ``1`` lowered), which the walk's words already resolve.
+        # source text can differ only through a pre-walk rewrite that does not
+        # commute with lowering, which the walk's words already resolve.
         top_paired = bool(cased_walk) and tuple(w.lower() for w in cased_walk[0][1]) == tuple(
             payload_frames[0][1]
         )

@@ -1602,9 +1602,15 @@ Two mechanisms make "the split changed nothing for a caller" a tested claim rath
     original-case and lowered walks of a line produce a different number of frames
     and a frame of one walk has no partner in the other (same source and words once
     lowered), it refuses the line rather than read on with the written-case option
-    words dropped. The top frame pairs by position when its words agree once
-    lowered, since its source text can differ only through the pre-walk's
-    lowercase-only rewrites (`VERSION=1; echo $VERSION`). Like the floor's other
+    words dropped. The written-case walk reads the line through the same source
+    pre-walk with every same-line reference resolved as the lowered pass resolves
+    it, each value kept as written (`_ssh_floor_written_source_text`), so an
+    upper-case name (`G=…; mkdir -p $G; ls | xargs -I{} echo {}`) cannot make the
+    walks disagree on its own: resolved in one walk only, a value long enough to
+    stop an xargs pipeline's rebuild being shorter than its line kept that frame in
+    one walk and dropped it in the other. Where an earlier rewrite does not commute
+    with lowering, the written walk keeps its old reading, and the top frame still
+    pairs by position when its words agree once lowered. Like the floor's other
     fail-closed reads, it refuses only when the input carries a self-dial signal and a frame with no partner could run git
     or tar (the top frame, or a payload frame that names a git/tar word or an
     expansion); otherwise each such frame keeps the lowered reading, so an ordinary

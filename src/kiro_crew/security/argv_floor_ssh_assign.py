@@ -109,7 +109,9 @@ def _exact_read_may_add_refusal(text_lower: str, cased: "str | None") -> bool:
     )
 
 
-def _resolve_line_assignments(text: str, cased: "str | None" = None) -> str:
+def _resolve_line_assignments(
+    text: str, cased: "str | None" = None, *, written: "str | None" = None
+) -> str:
     """Substitute ``$var``/``${var}`` from literal same-line assignments.
 
     With aligned *cased* (same length, same transforms) a name is matched
@@ -117,23 +119,29 @@ def _resolve_line_assignments(text: str, cased: "str | None" = None) -> str:
     the lowered match, exactly as on main. The caller judges BOTH readings and
     refuses on either, so this resolves one reading at a time: the exact-case
     reading only ever ADDS a refusal to main's.
+
+    *written*, when it lowers to *text*, is the same line in the case it was
+    written in: the names still match as above, but the result is *written* with
+    each value spliced in as written, so a caller reading words in their written
+    case resolves the same references the lowered reading does.
     """
     aligned = cased if cased is not None and len(cased) == len(text) else None
+    shown = written if written is not None and written.lower() == text else text
     assignments: "list[tuple[int, str, str]]" = []
     for m in _LINE_ASSIGNMENT_RE.finditer(text):
         name = aligned[m.start(1) : m.end(1)] if aligned is not None else m.group(1)
-        assignments.append((m.end(), name, m.group(3)))
+        assignments.append((m.end(), name, shown[m.start(3) : m.end(3)]))
     if not assignments:
-        return text
+        return shown
 
     # bash resolves a reference to the LAST same-line assignment of that name, so
-    # one forward pointer over the assignments gives each reference its value as
-    # ``re.sub`` calls back in increasing match order.
+    # one forward pointer over the assignments gives each reference its value in
+    # increasing match order.
     last_value: "dict[str, str]" = {}
     swept = 0
-
-    def _substitute(match: "re.Match[str]") -> str:
-        nonlocal swept
+    pieces: "list[str]" = []
+    copied = 0
+    for match in _VAR_REFERENCE_RE.finditer(text):
         while swept < len(assignments) and assignments[swept][0] <= match.start():
             _, a_name, a_value = assignments[swept]
             swept += 1
@@ -141,8 +149,8 @@ def _resolve_line_assignments(text: str, cased: "str | None" = None) -> str:
         start = match.start(1) if match.group(1) is not None else match.start(2)
         end = match.end(1) if match.group(1) is not None else match.end(2)
         name = aligned[start:end] if aligned is not None else (match.group(1) or match.group(2))
-        if name not in last_value:
-            return match.group(0)
-        return last_value[name]
-
-    return _VAR_REFERENCE_RE.sub(_substitute, text)
+        if name in last_value:
+            pieces += (shown[copied : match.start()], last_value[name])
+            copied = match.end()
+    pieces.append(shown[copied:])
+    return "".join(pieces)

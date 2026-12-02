@@ -74,10 +74,9 @@ class TestFrameMismatchFailsClosed:
     def test_every_spelling_of_a_case_only_duplicate_is_read(self, cmd):
         assert _denied_by(cmd) == _RULE, cmd
 
-    # An uppercase same-line variable is resolved in the lowered reading only,
-    # so the top frame's text differs between the readings while its words
-    # agree: the top frame still pairs, and a local line stays allowed. A line
-    # that also dials this host is still refused on the same shape.
+    # An uppercase same-line variable resolves in both readings, the written one
+    # keeping its case, so the top frame pairs and a local line stays allowed. A
+    # line that also dials this host is still refused on the same shape.
     def test_an_uppercase_variable_does_not_unpair_the_top_frame(self):
         lead = "VERSION=1; echo $VERSION; "
         local = "bash -c 'git log --format=%H' && bash -c 'git log --format=%h'"
@@ -87,6 +86,39 @@ class TestFrameMismatchFailsClosed:
             'echo "a;b"; sudo -H git clone ssh://' + _S + "/r; cat <<EOF\neof",
         ):
             assert _denied_by(lead + dial) == _RULE, dial
+
+    # The walk keeps an xargs pipeline's rebuild only while it is shorter than its
+    # line. Were ``$G`` resolved in the lowered reading alone, a long enough value
+    # would keep the rebuild in one reading and drop it in the other, and the
+    # frame-count disagreement alone would refuse a line running no transport
+    # (allowed at 20 characters, refused from 21).
+    @pytest.mark.parametrize("size", [1, 20, 21, 22, 41])
+    def test_an_uppercase_value_length_does_not_unpair_an_xargs_line(self, size):
+        cmd = f"cd /tmp; G={'a' * size}; mkdir -p $G; ls | xargs -I{{}} echo {{}}"
+        assert is_denied(cmd) is None, cmd
+
+    def test_a_local_git_ls_files_xargs_copy_is_allowed(self):
+        cmd = (
+            "cd /w; G=build/out/some/relative/path/of/41-chars0; mkdir -p $G; "
+            "(cd /w/src && git ls-files -z | xargs -0 -I{} cp --parents {} /w/dst/)"
+        )
+        assert is_denied(cmd) is None, cmd
+
+    # The same shape still refuses a git or tar transport to this host, whether the
+    # host or the verb comes through an upper-case variable.
+    @pytest.mark.parametrize(
+        "cmd",
+        [
+            f"G={'a' * 21}; H={_S}; mkdir -p $G; git clone $H:/x y; ls | xargs -I{{}} echo {{}}",
+            f"G={'a' * 21}; mkdir -p $G; ls | xargs -I{{}} git clone {_S}:/{{}}",
+            f"H={_S}; G={'a' * 21}; ls | xargs -I{{}} git clone $H:/{{}} $G",
+            f"G={'a' * 21}; T={_S}:/x; mkdir $G; tar -cf $T .; ls | xargs -I{{}} echo {{}}",
+            f"G={'a' * 21}; C=git; mkdir $G; ls | xargs -I{{}} $C clone {_S}:/{{}}",
+        ],
+        ids=["git-host-var", "xargs-git", "xargs-host-var", "tar-host-var", "verb-var"],
+    )
+    def test_an_uppercase_xargs_line_dialing_this_host_is_refused(self, cmd):
+        assert _denied_by(cmd) == _RULE, cmd
 
     # The same disagreeing shape on a line that runs no git/tar and carries no
     # self-dial signal is ordinary shell, so it is allowed: the refusal needs a

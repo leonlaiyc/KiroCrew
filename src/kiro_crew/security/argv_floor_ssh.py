@@ -988,6 +988,27 @@ def _ssh_floor_unmasked_text(text_lower: str, cased: "str | None" = None) -> str
     return _resolve_line_assignments(spliced, aligned)
 
 
+def _ssh_floor_written_source_text(written: str, *, exact: bool) -> "str | None":
+    """:func:`_ssh_floor_source_text` of ``written.lower()``, kept in *written*'s case.
+
+    The lowered pass's same-line references (case-exactly on the *exact* pass, as
+    :func:`_ssh_floor_unmasked_text` reads them) resolve here too, so a reading that
+    pairs written-case frames with lowered ones gets the same frames even when an
+    upper-case name (``G=x; mkdir $G``) only resolves lowered. None when an earlier
+    rewrite does not commute with lowering, so the caller keeps its own reading.
+    """
+    lowered = written.lower()
+    spliced = _splice_static_substitutions(_EMPTY_EXPANSION_RE.sub("", lowered))
+    spliced_written = _splice_static_substitutions(_EMPTY_EXPANSION_RE.sub("", written))
+    if spliced_written.lower() != spliced:
+        return None
+    flat = exact and spliced == lowered and _is_flat_simple_sequence(spliced)
+    resolved = _resolve_line_assignments(
+        spliced, written if flat else None, written=spliced_written
+    )
+    return _mask_quoted_separators(resolved)
+
+
 def _rsync_rsh_assignment(stripped_tok: str) -> "tuple[str, str] | None":
     """``(name, value)`` of a ``RSYNC_RSH=`` / ``RSYNC_CONNECT_PROG=`` word, else None."""
     assign = _RSYNC_RSH_ASSIGN_RE.match(stripped_tok)
