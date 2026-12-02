@@ -50,6 +50,7 @@ from .argv_floor_self import (
 )
 from .argv_floor_ssh_assign import (  # noqa: F401  (served under these names from here too)
     _exact_read_may_add_refusal,
+    _folded_references_keep_case,
     _is_flat_simple_sequence,
     _resolve_line_assignments,
 )
@@ -995,7 +996,9 @@ def _ssh_floor_written_source_text(written: str, *, exact: bool) -> "str | None"
     :func:`_ssh_floor_unmasked_text` reads them) resolve here too, so a reading that
     pairs written-case frames with lowered ones gets the same frames even when an
     upper-case name (``G=x; mkdir $G``) only resolves lowered. None when an earlier
-    rewrite does not commute with lowering, so the caller keeps its own reading.
+    rewrite does not commute with lowering, or when a lowered name match pairs a
+    reference with an assignment written in another case, so the caller keeps its
+    own reading.
     """
     lowered = written.lower()
     spliced = _splice_static_substitutions(_EMPTY_EXPANSION_RE.sub("", lowered))
@@ -1005,6 +1008,10 @@ def _ssh_floor_written_source_text(written: str, *, exact: bool) -> "str | None"
     if len(spliced_written) != len(spliced) or spliced_written.lower() != spliced:
         return None
     flat = exact and spliced == lowered and _is_flat_simple_sequence(spliced)
+    # Names matched lowered pair ``$o`` with ``O=-h``, a value bash never puts
+    # there, so its written case must not decide an option word.
+    if not flat and not _folded_references_keep_case(spliced, spliced_written):
+        return None
     resolved = _resolve_line_assignments(
         spliced, written if flat else None, written=spliced_written
     )

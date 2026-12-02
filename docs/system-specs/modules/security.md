@@ -1609,7 +1609,10 @@ Two mechanisms make "the split changed nothing for a caller" a tested claim rath
     walks disagree on its own: resolved in one walk only, a value long enough to
     stop an xargs pipeline's rebuild being shorter than its line kept that frame in
     one walk and dropped it in the other. Where an earlier rewrite does not commute
-    with lowering, the written walk keeps its old reading, and the top frame still
+    with lowering, or a lowered name match pairs a reference with an assignment
+    written in another case (`o=-H; O=-h; … sudo $o git …`, where bash reads `-H`
+    but the folded match would hand the written walk `-h`), the written walk keeps
+    its old reading, and the top frame still
     pairs by position when its words agree once lowered. Like the floor's other
     fail-closed reads, it refuses only when the input carries a self-dial signal and a frame with no partner could run git
     or tar (the top frame, or a payload frame that names a git/tar word or an

@@ -135,6 +135,35 @@ class TestFrameMismatchFailsClosed:
         dial = f"echo \u0130; G={'a' * 21}; H={_S}; mkdir -p $G; git clone $H:/x y; ls | xargs -I{{}} echo {{}}"
         assert _denied_by(dial) == _RULE, dial
 
+    # bash keeps ``o`` and ``O`` apart, so ``$o`` below is ``-H`` and sudo runs
+    # git. A lowered name match pairs ``$o`` with the later ``O=-h``; were that
+    # value spliced in its written case, the written reading would read
+    # ``sudo -h git`` and let ``-h`` swallow the git word. Such a line keeps its
+    # own written reading instead, and the transport is refused.
+    @pytest.mark.parametrize(
+        "cmd",
+        [
+            f"o=-H; O=-h; true && sudo $o git clone {_S}:/x y",
+            f"o=-H; O=-h; true && sudo ${{o}} git clone {_S}:/x y",
+            f"o=-H; O=-h; true && sudo $o git clone {_S}:/x y; ls | xargs -I{{}} echo {{}}",
+            f"o=-H; O=-h; true && env $o git clone {_S}:/x y",
+        ],
+        ids=["sudo", "braced", "sudo-xargs", "env"],
+    )
+    def test_a_case_colliding_name_does_not_lend_its_written_value(self, cmd):
+        assert _denied_by(cmd) == _RULE, cmd
+
+    def test_a_case_colliding_name_keeps_the_written_reading_out(self):
+        from kiro_crew.security.argv_floor_ssh import _ssh_floor_written_source_text
+
+        assert _ssh_floor_written_source_text("o=-H; O=-h; true && sudo $o x", exact=False) is None
+        assert _ssh_floor_written_source_text("o=-H; true && sudo $o x", exact=False) == (
+            "o=-H; true && sudo -H x"
+        )
+        assert _ssh_floor_written_source_text("G=ab; true && mkdir $G", exact=False) == (
+            "G=ab; true && mkdir ab"
+        )
+
     # The same disagreeing shape on a line that runs no git/tar and carries no
     # self-dial signal is ordinary shell, so it is allowed: the refusal needs a
     # self-dial signal, as the floor's other fail-closed reads do.

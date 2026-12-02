@@ -1,7 +1,9 @@
-+37
++57
 The git/tar-to-self floor's written-case walk resolves same-line variable
 references the way its lowered walk does, keeping each value in its written
 case (_ssh_floor_written_source_text in argv_floor_ssh.py, and a written=
 argument on _resolve_line_assignments), so an upper-case variable name alone
 cannot make the two walks disagree on frame count and refuse a line that runs
-no git or tar transport (#45978).
+no git or tar transport (#45978). A reference a lowered name match pairs with
+an assignment written in another case (`o=-H; O=-h; ... $o`) keeps the old
+written reading instead (_folded_references_keep_case in argv_floor_ssh_assign.py).

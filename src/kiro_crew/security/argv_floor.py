@@ -430,8 +430,11 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _flat_name_is_special,
         _flat_segment_is_assignments,
         _flat_segment_is_command,
+        _folded_references_keep_case,
         _is_flat_simple_sequence,
+        _reference_spelled_as_assigned,
         _resolve_line_assignments,
+        _resolved_references,
     )
     from kiro_crew.security.argv_floor_ssh_bodies import (  # noqa: F401
         _COMMAND_SEPARATORS,

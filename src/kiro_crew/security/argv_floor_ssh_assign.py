@@ -16,6 +16,7 @@ from there.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 # Same-line literal shell assignments.  bash substitutes ``$a`` /
 # ``${a}`` from an assignment earlier on the SAME line before exec, so
@@ -109,6 +110,56 @@ def _exact_read_may_add_refusal(text_lower: str, cased: "str | None") -> bool:
     )
 
 
+def _resolved_references(
+    text: str, aligned: "str | None"
+) -> "Iterator[tuple[re.Match[str], re.Match[str]]]":
+    """Each ``$name``/``${name}`` reference in *text* with the same-line assignment it
+    resolves to, in increasing reference order; a reference with none is skipped.
+
+    Names match in *aligned*'s case when given, lowered otherwise (as on main).
+    """
+    assignments = list(_LINE_ASSIGNMENT_RE.finditer(text))
+    if not assignments:
+        return
+
+    def _name(m: "re.Match[str]", group: int) -> str:
+        return aligned[m.start(group) : m.end(group)] if aligned is not None else m.group(group)
+
+    # bash resolves a reference to the LAST same-line assignment of that name, so
+    # one forward pointer over the assignments gives each reference its value in
+    # increasing match order.
+    last: "dict[str, re.Match[str]]" = {}
+    swept = 0
+    for match in _VAR_REFERENCE_RE.finditer(text):
+        while swept < len(assignments) and assignments[swept].end() <= match.start():
+            last[_name(assignments[swept], 1)] = assignments[swept]
+            swept += 1
+        assignment = last.get(_name(match, 1 if match.group(1) is not None else 2))
+        if assignment is not None:
+            yield match, assignment
+
+
+def _reference_spelled_as_assigned(
+    match: "re.Match[str]", assignment: "re.Match[str]", written: str
+) -> bool:
+    group = 1 if match.group(1) is not None else 2
+    return (
+        written[match.start(group) : match.end(group)]
+        == written[assignment.start(1) : assignment.end(1)]
+    )
+
+
+def _folded_references_keep_case(text: str, written: str) -> bool:
+    """Whether every reference *text*'s lowered names resolve is spelled in *written*
+    exactly as the name it resolves to. A folded match pairs ``$o`` with ``O=-h``,
+    whose written value bash never substitutes there, so a written reading taking
+    its option case from that value would be wrong."""
+    return all(
+        _reference_spelled_as_assigned(match, assignment, written)
+        for match, assignment in _resolved_references(text, None)
+    )
+
+
 def _resolve_line_assignments(
     text: str, cased: "str | None" = None, *, written: "str | None" = None
 ) -> str:
@@ -129,30 +180,10 @@ def _resolve_line_assignments(
     shown = text
     if written is not None and len(written) == len(text) and written.lower() == text:
         shown = written
-    assignments: "list[tuple[int, str, str]]" = []
-    for m in _LINE_ASSIGNMENT_RE.finditer(text):
-        name = aligned[m.start(1) : m.end(1)] if aligned is not None else m.group(1)
-        assignments.append((m.end(), name, shown[m.start(3) : m.end(3)]))
-    if not assignments:
-        return shown
-
-    # bash resolves a reference to the LAST same-line assignment of that name, so
-    # one forward pointer over the assignments gives each reference its value in
-    # increasing match order.
-    last_value: "dict[str, str]" = {}
-    swept = 0
     pieces: "list[str]" = []
     copied = 0
-    for match in _VAR_REFERENCE_RE.finditer(text):
-        while swept < len(assignments) and assignments[swept][0] <= match.start():
-            _, a_name, a_value = assignments[swept]
-            swept += 1
-            last_value[a_name] = a_value
-        start = match.start(1) if match.group(1) is not None else match.start(2)
-        end = match.end(1) if match.group(1) is not None else match.end(2)
-        name = aligned[start:end] if aligned is not None else (match.group(1) or match.group(2))
-        if name in last_value:
-            pieces += (shown[copied : match.start()], last_value[name])
-            copied = match.end()
+    for match, assignment in _resolved_references(text, aligned):
+        pieces += (shown[copied : match.start()], shown[assignment.start(3) : assignment.end(3)])
+        copied = match.end()
     pieces.append(shown[copied:])
     return "".join(pieces)
