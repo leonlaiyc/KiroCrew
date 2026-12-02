@@ -120,6 +120,21 @@ class TestFrameMismatchFailsClosed:
     def test_an_uppercase_xargs_line_dialing_this_host_is_refused(self, cmd):
         assert _denied_by(cmd) == _RULE, cmd
 
+    # ``İ`` lowers to two characters, so the written line cannot lend its case to
+    # the lowered one index for index: the written reading is skipped instead of
+    # being spliced from shifted offsets, and a transport behind it is still read.
+    def test_a_length_changing_lowercase_keeps_the_written_reading_out(self):
+        from kiro_crew.security.argv_floor_ssh import _ssh_floor_written_source_text
+        from kiro_crew.security.argv_floor_ssh_assign import _resolve_line_assignments
+
+        written = "echo \u0130; X=abc; echo $X"
+        lowered = written.lower()
+        assert len(lowered) != len(written)
+        assert _resolve_line_assignments(lowered, written=written) == lowered.replace("$x", "abc")
+        assert _ssh_floor_written_source_text(written, exact=False) is None
+        dial = f"echo \u0130; G={'a' * 21}; H={_S}; mkdir -p $G; git clone $H:/x y; ls | xargs -I{{}} echo {{}}"
+        assert _denied_by(dial) == _RULE, dial
+
     # The same disagreeing shape on a line that runs no git/tar and carries no
     # self-dial signal is ordinary shell, so it is allowed: the refusal needs a
     # self-dial signal, as the floor's other fail-closed reads do.

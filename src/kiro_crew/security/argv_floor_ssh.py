@@ -1000,7 +1000,9 @@ def _ssh_floor_written_source_text(written: str, *, exact: bool) -> "str | None"
     lowered = written.lower()
     spliced = _splice_static_substitutions(_EMPTY_EXPANSION_RE.sub("", lowered))
     spliced_written = _splice_static_substitutions(_EMPTY_EXPANSION_RE.sub("", written))
-    if spliced_written.lower() != spliced:
+    # A character whose lowering changes the length (``İ``) would shift every
+    # index the resolver copies from the written text.
+    if len(spliced_written) != len(spliced) or spliced_written.lower() != spliced:
         return None
     flat = exact and spliced == lowered and _is_flat_simple_sequence(spliced)
     resolved = _resolve_line_assignments(

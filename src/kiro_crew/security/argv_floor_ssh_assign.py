@@ -120,13 +120,15 @@ def _resolve_line_assignments(
     refuses on either, so this resolves one reading at a time: the exact-case
     reading only ever ADDS a refusal to main's.
 
-    *written*, when it lowers to *text*, is the same line in the case it was
+    *written*, when it lowers to *text* at the same length, is the same line in the case it was
     written in: the names still match as above, but the result is *written* with
     each value spliced in as written, so a caller reading words in their written
     case resolves the same references the lowered reading does.
     """
     aligned = cased if cased is not None and len(cased) == len(text) else None
-    shown = written if written is not None and written.lower() == text else text
+    shown = text
+    if written is not None and len(written) == len(text) and written.lower() == text:
+        shown = written
     assignments: "list[tuple[int, str, str]]" = []
     for m in _LINE_ASSIGNMENT_RE.finditer(text):
         name = aligned[m.start(1) : m.end(1)] if aligned is not None else m.group(1)
