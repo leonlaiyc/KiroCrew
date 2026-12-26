@@ -11,12 +11,13 @@
  * - The Feature Previews page holds the grouped preview cards, then Developer
  *   Tools, Agent MCP servers and (desktop only) Gateway
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { DeveloperPanel } from '../pages/settings/DeveloperPanel'
 import { api } from '../api/client'
+import { i18nT } from '../i18n/t'
 
 function LocationProbe() {
   const loc = useLocation()
@@ -41,6 +42,15 @@ function renderPanel(path = '/settings/developer/feature-previews') {
 const PAGES = ['Feature Previews', 'Logs', 'System', 'Telemetry', 'Storage', 'Config', 'Debug tools', 'Archive']
 
 describe('DeveloperPanel', () => {
+  // The session control section is loaded lazily. Mount it once here, or its first
+  // load lands in whichever synchronous case runs first.
+  beforeAll(async () => {
+    vi.spyOn(api, 'kirocrewConfig').mockResolvedValue({} as never)
+    renderPanel()
+    await screen.findByRole('heading', { name: i18nT('pages.settings.sessionControlSection.title') }, { timeout: 5_000 })
+    cleanup()
+  })
+
   beforeEach(() => {
     // Stubbed rather than left to reach the network: every case here is about the
     // panel's own sections, and a real config read cannot succeed under vitest.
@@ -69,10 +79,12 @@ describe('DeveloperPanel', () => {
     )
   })
 
-  it('choosing a page navigates to its path segment', () => {
+  it('choosing a page navigates to its path segment', async () => {
     renderPanel()
     fireEvent.click(screen.getByRole('option', { name: 'Storage' }))
     expect(screen.getByTestId('loc').textContent).toBe('/settings/developer/storage')
+    // The page is loaded lazily; its load must land in this test, not in a later one.
+    expect(await screen.findByRole('button', { name: 'Refresh' }, { timeout: 5_000 })).toBeInTheDocument()
   })
 
   describe('Feature Previews section', () => {

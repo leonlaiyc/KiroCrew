@@ -1152,10 +1152,12 @@ describe('leaving a step and coming back', () => {
     await tickTracker(1)
     expect(synced).toBe(false)
     release()
+    await waitFor(() => expect(synced).toBe(true))
     await done
-    // Read after the wait, the headers name the commit step's revision.
+    // Read after the wait, the headers name the commit step's revision. The async act
+    // also takes the layer's re-read, which follows the page's own change.
     let headers: Record<string, string> | undefined
-    act(() => { headers = api?.requestHeadersFor('crewmate.create') })
+    await act(async () => { headers = api?.requestHeadersFor('crewmate.create') })
     expect(headers).toBeTruthy()
   })
 

@@ -1322,10 +1322,10 @@ describe('MarkdownPanel — the last copy of a file that is gone', () => {
       const closeRead = vi.mocked(fetchFileRead).mock.results.at(-1)!.value as Promise<unknown>
       if (leave === 'unmounts') unmount()
       else rerender(<LastCopyTab filePath="/tmp/c.md" content={bodyOf('/tmp/c.md')} onClose={onClose} />)
-      land()
       // The read the close waits on has answered; the settle gives the close
       // its turn to act on that answer before the absence is read.
-      await closeRead
+      await act(async () => { land(); await closeRead })
+      await queriesLanded()
       await settle()
       expect(readsOf('/tmp/b.md')).toBe(2)                         // not asked again
       expect(onClose).not.toHaveBeenCalled()

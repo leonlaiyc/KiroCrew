@@ -188,6 +188,10 @@ async function drawn(n = NODES.length) {
   await waitFor(() => expect(graph().positions.length).toBe(n * 2), LAZY_INIT)
   return graph()
 }
+/** The answer to the last box count, landed. */
+async function counted() {
+  await act(async () => { await vi.mocked(api.memoryGraphSelect).mock.results.at(-1)!.value })
+}
 /** Installed after the async draw barrier: timers and camera frames share one
  * clock, but a frame runs only when the test explicitly delivers it. */
 function cameraClock() {
@@ -497,6 +501,8 @@ describe('the touch select switch', () => {
       }
       expect(toggle.getAttribute('aria-pressed')).toBe('false')
       expect(hint()).toBeNull()
+      await counted()
+      expect(hint()).toBeNull()
     }
   })
 
@@ -527,6 +533,7 @@ describe('the touch select switch', () => {
     mouseDrag()
     expect(api.memoryGraphSelect).toHaveBeenCalledTimes(1)
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    await counted()
     // A second press and Escape turn it off too.
     fireEvent.click(toggle); fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
