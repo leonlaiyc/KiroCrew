@@ -917,7 +917,7 @@ describe('RemoteGitPanel', () => {
       const note = await screen.findByRole('note', {}, { timeout: 5000 })
       expect(within(note).queryByRole('button')).toBeNull()
     } finally {
-      setGatewayConnected(true)
+      act(() => { setGatewayConnected(true) })
     }
   })
 
@@ -1118,7 +1118,7 @@ describe('RemoteGitPanel', () => {
       expect(await screen.findByText(shown, {}, { timeout: 5000 })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
     } finally {
-      setGatewayConnected(true)
+      act(() => { setGatewayConnected(true) })
       __resetNavSeamForTests()
     }
   })

@@ -881,7 +881,7 @@ describe('Code channels card', () => {
       seed({ code_channels: true })
       expect(await screen.findByText(/Could not load the model list/, {}, CHAINED)).toBeInTheDocument()
     } finally {
-      markModelsDegraded('acp', false)
+      act(() => { markModelsDegraded('acp', false) })
     }
   })
 

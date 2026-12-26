@@ -611,7 +611,7 @@ describe('useWebSocket crew_steer_unrecorded frame', () => {
     const notice = renderHook(() => useCrewSteerNotice(ACTIVE))
     await run([], [{ type: 'crew_steer_unrecorded', data: { slot: ACTIVE, reason: 'not_recorded' } }])
     expect(notice.result.current).toBe('not_recorded')
-    clearCrewSteerNotice(ACTIVE)
+    act(() => { clearCrewSteerNotice(ACTIVE) })
   })
 })
 

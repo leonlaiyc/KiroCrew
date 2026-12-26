@@ -1351,7 +1351,7 @@ describe('turn stats footer (elapsed time + credits)', () => {
       expect(screen.getByTestId('turn-stats')).toHaveTextContent('crédits')
       expect(screen.getByTestId('turn-stats')).not.toHaveTextContent(/\bcredits\b/)
     } finally {
-      await i18next.changeLanguage(previous)
+      await act(async () => { await i18next.changeLanguage(previous) })
     }
   })
 

@@ -225,7 +225,7 @@ describe('ThemeExperienceLayer', () => {
     } finally {
       setItem.mockRestore()
       // A stored save drops the choice kept for this tab, so it cannot leak into later cases.
-      saveExperienceChoice('bikini-bottom', {}, null)
+      act(() => { saveExperienceChoice('bikini-bottom', {}, null) })
     }
   })
 
@@ -1536,7 +1536,7 @@ describe('ThemeExperienceLayer', () => {
         expect(localStorage.getItem(GRANT_KEY)).toBeNull()
       } finally {
         setItem.mockRestore()
-        saveExperienceChoice('bikini-bottom', {}, null)
+        act(() => { saveExperienceChoice('bikini-bottom', {}, null) })
       }
     })
 
@@ -1554,7 +1554,7 @@ describe('ThemeExperienceLayer', () => {
         expect(localStorage.getItem(GRANT_KEY)).toBeNull()
       } finally {
         setItem.mockRestore()
-        saveExperienceChoice('bikini-bottom', {}, null)
+        act(() => { saveExperienceChoice('bikini-bottom', {}, null) })
       }
     })
 

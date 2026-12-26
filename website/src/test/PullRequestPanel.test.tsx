@@ -1021,7 +1021,7 @@ describe('PullRequestPanel', () => {
         'https://github.com/acme/widgets/actions/1',
       )
     } finally {
-      await i18next.changeLanguage('en')
+      await act(async () => { await i18next.changeLanguage('en') })
     }
   })
 

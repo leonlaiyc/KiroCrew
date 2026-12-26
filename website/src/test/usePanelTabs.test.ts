@@ -601,7 +601,7 @@ describe('usePanelTabs', () => {
       expect(stored().recent).toEqual(['logs'])
     } finally {
       vi.useRealTimers()
-      fresh.__resetPanelTabs()
+      act(() => { fresh.__resetPanelTabs() })
     }
   })
 
@@ -632,7 +632,7 @@ describe('usePanelTabs', () => {
       const { result } = renderHook(() => fresh.usePanelTabs('chat-od', mock.descriptors, { keepFocusIds: ON_DEMAND }))
       expect(result.current.activeId).toBe('logs')
     } finally {
-      fresh.__resetPanelTabs()
+      act(() => { fresh.__resetPanelTabs() })
     }
   })
 
