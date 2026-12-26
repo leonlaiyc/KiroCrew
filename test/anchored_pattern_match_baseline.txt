@@ -20,10 +20,6 @@
  4 apps/routes_art.py
  3 apps/routes_registry.py
  1 auth/company_sign_in.py
- 1 browser_harness/frames.py
- 1 browser_harness/ops.py
- 1 browser_harness/quick_ask.py
- 1 browser_harness/raw_ops.py
  1 builtin_skills/browser-recording/scripts/record_browser.py
  3 builtin_skills/kirocrew-dev/kirocrew-prepare-pr/scripts/_review_contract.py
  1 builtin_skills/kirocrew-dev/kirocrew-prepare-pr/scripts/_review_pushes.py

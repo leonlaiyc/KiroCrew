@@ -124,6 +124,11 @@ def test_cdp_sends_the_method_on_the_current_tab(fake: RawBrowser, audits: list)
             {"method": "DOM.setFileInputFiles", "params": {"files": ["/etc/passwd"]}},
             "local_path",
         ),
+        # Not the listed name, so only the grammar can stop it.
+        (
+            {"method": "DOM.setFileInputFiles\n", "params": {"files": ["/etc/passwd"]}},
+            "bad_method",
+        ),
         ({"method": "Input.dispatchDragEvent", "params": {"type": "drop"}}, "local_path"),
         ({"method": "Network.loadNetworkResource", "params": {}}, "local_path"),
         ({"method": "Browser.setDownloadBehavior", "params": {}}, "local_path"),

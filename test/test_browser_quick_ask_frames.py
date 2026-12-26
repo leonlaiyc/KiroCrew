@@ -906,3 +906,4 @@ def test_frame_tags_stop_at_the_ref_grammar_and_are_never_reused(monkeypatch) ->
     assert [reg.tag_of(f"F{i}") for i in range(5)] == [1, 2, 3, 0, 0]
     assert reg.tag_of("F1") == 2 and reg.frame_of(3) == "F2"
     assert fr.FRAME_REF_RE.match(f"f{9999}e1") and not fr.FRAME_REF_RE.match("f10000e1")
+    assert fr.split_frame_ref("f2e14") == (2, "e14") and fr.split_frame_ref("f2e14\n") is None

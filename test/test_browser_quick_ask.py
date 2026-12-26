@@ -368,6 +368,7 @@ def test_every_kind_parses_with_its_own_roles() -> None:
         ({**CREDS, "targets": ["password=e4", "password=e5"]}, "bad_targets"),
         ({**CREDS, "targets": ["username=e4", "password=e4"]}, "bad_targets"),
         ({**CREDS, "targets": ["password=#login"]}, "bad_ref"),
+        ({**CREDS, "targets": {"password": "e4\n"}}, "bad_ref"),
         ({**CREDS, "targets": "password=e4"}, "bad_targets"),
         ({**CREDS, "reason": ""}, "bad_reason"),
         ({**CREDS, "reason": "\u202e\u200b"}, "bad_reason"),

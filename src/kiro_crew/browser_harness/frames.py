@@ -44,7 +44,7 @@ from urllib.parse import urlsplit
 logger = logging.getLogger(__name__)
 
 #: A ref into a cross-origin frame: ``f<tag>e<n>``.
-FRAME_REF_RE = re.compile(r"^f([1-9][0-9]{0,3})(e[1-9][0-9]{0,6})$")
+FRAME_REF_RE = re.compile(r"^f([1-9][0-9]{0,3})(e[1-9][0-9]{0,6})\Z")
 #: Most cross-origin frames one snapshot reads (the walker hands out as many slots).
 FRAME_READ_CAP = 8
 #: The most frame tags one stream hands out: the largest ``<tag>`` FRAME_REF_RE

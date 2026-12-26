@@ -56,7 +56,7 @@ HTTP_TIMEOUT_MAX_S = 15.0
 HEADERS_MAX = 32
 HEADER_CHARS_MAX = 8192
 #: A CDP method name: ``Domain.method``.
-_METHOD_RE = re.compile(r"^[A-Z][A-Za-z]{0,63}\.[a-z][A-Za-z]{0,63}$")
+_METHOD_RE = re.compile(r"^[A-Z][A-Za-z]{0,63}\.[a-z][A-Za-z]{0,63}\Z")
 #: Keyword names ``helpers.cdp`` takes for itself; a param of that name would be
 #: read as the helper's own argument, not sent to the browser.
 _CDP_RESERVED = frozenset({"method", "session_id", "_response_timeout"})

@@ -105,7 +105,7 @@ PHASE_WAITING = "waiting"
 PHASE_TAKEN_OVER = "taken_over"
 
 #: ``eN``, or ``f<tag>eN`` for an element inside a cross-origin frame (``frames.py``).
-_REF_RE = re.compile(r"^(?:f[1-9][0-9]{0,3})?e[1-9][0-9]{0,6}$")
+_REF_RE = re.compile(r"^(?:f[1-9][0-9]{0,3})?e[1-9][0-9]{0,6}\Z")
 #: An iframe a quick ask writes through must be at least this opaque (the product
 #: of its own and its ancestors' opacity): a see-through frame over a decoy is the
 #: clickjacking shape, where the person thinks they type into what they see.

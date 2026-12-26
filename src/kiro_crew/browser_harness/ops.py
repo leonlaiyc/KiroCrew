@@ -126,7 +126,7 @@ SLOW_OPS: frozenset[str] = frozenset(
 
 # ``eN`` names an element of the page (same-origin frames included); ``f<tag>eN`` one
 # inside a cross-origin frame the gateway reads itself (``browser_harness.frames``).
-_REF_RE = re.compile(r"^(?:f[1-9][0-9]{0,3})?e[1-9][0-9]*$")
+_REF_RE = re.compile(r"^(?:f[1-9][0-9]{0,3})?e[1-9][0-9]*\Z")
 NAV_SETTLE_S = 10.0
 NAV_POLL_S = 0.05
 # A ref's point is re-measured, without scrolling, after scroll-into-view

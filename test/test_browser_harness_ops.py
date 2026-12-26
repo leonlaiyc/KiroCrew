@@ -487,6 +487,7 @@ def test_click_validation(fake: FakeBrowser) -> None:
     assert run(ops.run_op("click", {}, fake.ctx()))["code"] == "bad_target"
     assert run(ops.run_op("click", {"x": -1, "y": 2}, fake.ctx()))["code"] == "bad_target"
     assert run(ops.run_op("click", {"ref": "button"}, fake.ctx()))["code"] == "bad_ref"
+    assert run(ops.run_op("click", {"ref": "e1\n"}, fake.ctx()))["code"] == "bad_ref"
     assert (
         run(ops.run_op("click", {"x": 1, "y": 1, "button": "x"}, fake.ctx()))["code"]
         == "bad_button"
