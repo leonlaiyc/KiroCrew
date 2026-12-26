@@ -221,7 +221,9 @@ test("a check that never answers ends at the deadline, and the old version start
   const store = memoryStore();
   noteInstall(store, { from: "0.16.1", to: "0.16.2", file: "/cache/update.zip" });
   const lane = fakeLane({ checkNever: true });
-  const outcome = await retryAtStart({ lane, store, to: "0.16.2", log: quiet, deadlineMs: 20 });
+  // The default sleep is unref'd, and here nothing else keeps the process alive.
+  const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  const outcome = await retryAtStart({ lane, store, to: "0.16.2", log: quiet, deadlineMs: 20, sleep });
   assert.strictEqual(outcome, "failed");
   assert.deepStrictEqual(lane.calls, ["check"]);
   assert.strictEqual(failedTarget(store, "0.16.1"), "0.16.2");
