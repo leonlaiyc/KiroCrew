@@ -334,6 +334,7 @@ class TestKiroHooksMerge:
                 {"command": hook, "matcher": "tool | cat"},
                 {"command": hook, "matcher": "$(evil)"},
                 {"command": hook, "matcher": "tool name with spaces"},
+                {"command": hook, "matcher": "execute_bash\n"},
                 {"command": hook, "matcher": "*"},  # valid
             ]
         }

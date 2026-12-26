@@ -1321,7 +1321,7 @@ class TestArrayFormGuards:
         assert normalize_spec_hooks([document]) == []
         assert [c[2] for c in sel_calls] == ["timeout not a positive integer"]
 
-    @pytest.mark.parametrize("matcher", ["rm -rf /", "a" * 201, 7])
+    @pytest.mark.parametrize("matcher", ["rm -rf /", "execute_bash\n", "a" * 201, 7])
     def test_matcher_follows_the_object_form_rules(self, sel_calls, matcher: object) -> None:
         document = {
             "name": "h",

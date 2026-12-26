@@ -67,7 +67,7 @@ def _first_refused_char(text: str) -> str:
     look-alike visible; the code point removes any doubt about which one it was.
     """
     for char in text:
-        if not _SAFE_PATH_RE.match(char):
+        if not _SAFE_PATH_RE.fullmatch(char):
             return f"{char!a} (U+{ord(char):04X})"
     return "none (empty path)"
 
@@ -83,7 +83,7 @@ def _validate_hook_command(command: str, event: str) -> str | None:
     # of an LLM-writable config, so it can carry a credential. ``gateway.log``
     # persists and rotates rather than expires, so every one of them is redacted
     # first — the same rule the SEL writer applies on its own side.
-    if not _SAFE_PATH_RE.match(command):
+    if not _SAFE_PATH_RE.fullmatch(command):
         agent_mod.logger.warning(
             "kiro_hooks[%s]: command contains disallowed characters (first refused: %s): %s",
             event,
@@ -113,7 +113,7 @@ def _validate_hook_command(command: str, event: str) -> str | None:
             agent_mod._hook_diagnostic(command),
         )
         return None
-    if not _SAFE_PATH_RE.match(resolved):
+    if not _SAFE_PATH_RE.fullmatch(resolved):
         agent_mod.logger.warning(
             "kiro_hooks[%s]: resolved path contains disallowed characters (first refused: %s): %s",
             event,
@@ -397,7 +397,7 @@ def _hook_matcher_ok(matcher: object) -> bool:
     return (
         isinstance(matcher, str)
         and len(matcher) <= _MAX_MATCHER_LEN
-        and bool(_SAFE_MATCHER_RE.match(matcher))
+        and bool(_SAFE_MATCHER_RE.fullmatch(matcher))
     )
 
 
