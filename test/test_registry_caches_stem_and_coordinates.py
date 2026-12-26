@@ -21,6 +21,11 @@ def test_a_pure_safe_name_is_returned_byte_identical() -> None:
         assert caches._safe_cache_stem(name) == name
 
 
+def test_a_name_with_a_trailing_newline_is_not_kept_as_a_file_name() -> None:
+    stem = caches._safe_cache_stem("my-app\n")
+    assert re.fullmatch(r"my-app-[0-9a-f]{8}", stem)
+
+
 def test_a_traversal_or_separator_name_is_slugified_and_hash_disambiguated() -> None:
     """A name carrying a path separator or ``..`` traversal is slugified AND
     suffixed with a short stable hash of the ORIGINAL name, so the derived path

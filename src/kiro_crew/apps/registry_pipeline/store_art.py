@@ -310,7 +310,7 @@ _SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9_./-]+\Z")
 #: The branch grammar -- ONE spelling, owned here: the index fetch (``indexes``)
 #: applies it to the configured branch and the prewarm to a cross-repo row's
 #: index-declared branch, both before the value reaches a clone argv.
-_SAFE_BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-./]*$")
+_SAFE_BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-./]*\Z")
 
 
 def _blob_cache_key(repo: str, clone_url: str = "") -> str:

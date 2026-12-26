@@ -201,6 +201,7 @@ class TestTrustBoundary:
         calls = _fake_fetch(monkeypatch, ART)
 
         assert await _prewarm_owner_tier_store_assets(reg, [_entry(branch="--upload-pack=x")]) == 0
+        assert await _prewarm_owner_tier_store_assets(reg, [_entry(branch="main\n")]) == 0
         assert calls == []
 
     @pytest.mark.asyncio

@@ -12,11 +12,9 @@
  1 appearance_packs/transfer.py
  1 apps/manager_builtins.py
  1 apps/official_catalog.py
- 2 apps/registry_pipeline/caches.py
- 1 apps/registry_pipeline/indexes.py
+ 1 apps/registry_pipeline/caches.py
  1 apps/registry_pipeline/recovery.py
  1 apps/registry_pipeline/sources.py
- 2 apps/registry_pipeline/store_art.py
  4 apps/routes_art.py
  3 apps/routes_registry.py
  1 auth/company_sign_in.py

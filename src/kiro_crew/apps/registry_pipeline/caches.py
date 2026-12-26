@@ -84,7 +84,7 @@ def _safe_cache_stem(name: str) -> str:
     a short stable hash of the ORIGINAL name, so the derived path can never
     escape ``_manifest_cache_dir()`` nor collide with another name.
     """
-    if ".." not in name and re.match(r"^[A-Za-z0-9_.\-]+$", name):
+    if ".." not in name and re.fullmatch(r"[A-Za-z0-9_.\-]+", name):
         return name
     slug = re.sub(r"[^A-Za-z0-9_\-]+", "-", name).strip("-") or "app"
     digest = sha256(name.encode("utf-8")).hexdigest()[:8]
