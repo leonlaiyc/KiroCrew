@@ -3,9 +3,9 @@
 CreateProcess runs a batch file through ``cmd.exe``, which reads the command line again, so
 the quoting ``subprocess.list2cmdline`` writes does not hold there: an argument such as a
 server URL holding ``&`` was cut at it, and ``%NAME%`` was expanded. The gateway's pooled
-backend, the stub's fallback child, the channel host's copy of a kit server, a script cron's
-tool server, an app backend and the npm pre-resolve install now start a batch head on the line
-``deploy.engine.aws_spawn_command`` writes, and every other head keeps its argv. The pooled
+backend, the stub's fallback child, the KAS launcher, the channel host's copy of a kit server,
+a script cron's tool server, an app backend and the npm pre-resolve install start a batch head
+on the line ``deploy.engine.aws_spawn_command`` writes, and every other head keeps its argv. The pooled
 start keeps the line's arguments out of asyncio's debug log, as an argv start does.
 """
 
@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 from app_backend_helpers import app_env_fixture  # noqa: F401
 
+from kiro_crew import kas_env_shim
 from kiro_crew.deploy import engine
 from kiro_crew.mcp_gateway import backend, stub_fallback
 
@@ -93,6 +94,30 @@ def test_the_stub_fallback_child_starts_a_batch_head_as_one_cmd_line(
         stub_fallback._fallback_filtered_child(["npx", *_ARGS], {}, frozenset({"a"}))
 
     assert spawned == [_LINE, _LINE]
+
+
+def test_the_kas_launcher_starts_a_batch_head_as_one_cmd_line_and_an_exe_keeps_its_argv(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spawned: list[Any] = []
+
+    class _Started(Exception):
+        pass
+
+    def fake_popen(spawn: Any, **_kwargs: Any) -> None:
+        spawned.append(spawn)
+        raise _Started
+
+    _as_windows(monkeypatch)
+    monkeypatch.setattr(kas_env_shim, "windows_child_resolution", lambda c, _e: (c, "given"))
+    monkeypatch.setattr(kas_env_shim, "windows_bind_children_to_self", lambda: None)
+    monkeypatch.setattr(kas_env_shim.subprocess, "Popen", fake_popen)
+
+    for head in (_NPX, _EXE):
+        with pytest.raises(_Started):
+            kas_env_shim._spawn_child([head, *_ARGS], {})
+
+    assert spawned == [_LINE, [_EXE, *_ARGS]]
 
 
 def test_the_channel_host_starts_a_batch_head_as_one_cmd_line_and_an_exe_keeps_its_argv(

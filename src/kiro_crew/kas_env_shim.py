@@ -23,7 +23,9 @@ package's trust bootstrap (:mod:`kiro_crew._ssl_compat`) and, once a request
 fails, :mod:`kiro_crew.asset_downloader`. The Windows job layout comes from
 :mod:`kiro_crew.platform_compat_native`, itself standard library only, and a
 Windows launch reads its engine's pid through the ``platform_compat`` owners and checks
-it with :mod:`kiro_crew.windows_parent_identity`. It prints no env value.
+it with :mod:`kiro_crew.windows_parent_identity`. A Windows server that is a ``.cmd`` or
+``.bat`` also loads :mod:`kiro_crew.deploy.engine` for the ``cmd.exe`` line it starts on.
+It prints no env value.
 """
 
 from __future__ import annotations
@@ -445,9 +447,17 @@ def _spawn_child(argv: list[str], env: dict[str, str]) -> NoReturn:
     )
     if resolved is None:
         _unstartable(argv[0], FileNotFoundError(errno.ENOENT, "not found on its PATH"))
+    command: list[str] | str = [resolved, *argv[1:]]
+    if resolved.lower().endswith((".cmd", ".bat")):
+        # Imported here: only a batch file needs the deploy engine's rule, and this
+        # launcher starts once per server.
+        from kiro_crew.deploy.engine import aws_spawn_command
+
+        # A .cmd or .bat starts as one cmd.exe line, so each argument arrives as given.
+        command = aws_spawn_command([resolved, *argv[1:]])
     windows_bind_children_to_self()
     try:
-        proc = subprocess.Popen([resolved, *argv[1:]], env=env, stdin=0, stdout=1, stderr=2)
+        proc = subprocess.Popen(command, env=env, stdin=0, stdout=1, stderr=2)
     except OSError as exc:
         _unstartable(argv[0], exc)
     try:

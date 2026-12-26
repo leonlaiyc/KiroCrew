@@ -438,8 +438,7 @@ def test_a_windows_launch_never_starts_a_file_from_the_working_directory(
     real = plant(tools)
     with pytest.raises(SystemExit):
         spawn(["zzsrvcmd"], {"PATH": os.pathsep.join([os.curdir, str(tools)])})
-    expected = aws_spawn_command([real]) if launcher == "stub_fallback" else [real]
-    assert started == [spawned(expected)]
+    assert started == [spawned(aws_spawn_command([real]))]
 
 
 #: A FILETIME-sized creation time, so the high word is exercised too.
